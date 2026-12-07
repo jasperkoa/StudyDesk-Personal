@@ -1,0 +1,41 @@
+node_modules
+dist
+out
+*.log
+.DS_Store
+.idea
+release
+release-check
+shot-*.png
+smoke-report.txt
+smoke-out.txt
+
+# 单测与冒烟跑出来的临时 SQLite
+server/.tmp-smoke.db*
+server/data
+
+# 本地公告管理工具（不进入项目仓库）
+scripts/publish-announcement.mjs
+
+# 与本项目无关的本地目录，切勿入库
+napcat-qq-login
+
+# 猫咪动画的制作中间产物（代码只引用同名 .webm 与已入库的 png）
+src/renderer/src/assets/pet/_interp-test
+src/renderer/src/assets/pet/*-animation.png
+src/renderer/src/assets/pet/*-animation.webp
+src/renderer/src/assets/pet/*-poster.png
+src/renderer/src/assets/pet/*-sprite.png
+src/renderer/src/assets/pet/*-atlas.png
+src/renderer/src/assets/pet/*-atlas-v2.png
+
+# Local sync credentials and signing material
+.env
+.env.*
+access.env
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
