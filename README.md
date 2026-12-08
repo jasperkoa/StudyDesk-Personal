@@ -2,6 +2,8 @@
 
 面向 Windows 和 Android 的免费开源学习工具。用 Windows 管理日程、专注计时和习惯记录，用 Android 接续专注并查看手机使用时长。两端基础功能可独立使用，跨设备同步可连接自建服务。
 
+[下载 Windows 安装包（x64）](https://github.com/jasperkoa/StudyDesk-Personal/releases/download/v0.8.16-personal.16/StudyDesk-Windows-0.8.16-personal.16-x64.exe) · [下载 Android APK](https://github.com/jasperkoa/StudyDesk-Personal/releases/download/v0.8.16-personal.16/StudyDesk-Android-0.9.2.apk)
+
 | 平台 | 当前版本 | 主要用途 |
 | --- | --- | --- |
 | Windows 10 / 11 | `0.8.16-personal.16` | 日程、专注、托盘提醒、桌面浮窗和每日总结 |
@@ -9,7 +11,7 @@
 
 ## 安装
 
-在 [v0.8.16-personal.16 发布页](../../releases/tag/v0.8.16-personal.16) 下载对应安装包。
+版本说明见 [v0.8.16-personal.16 发布页](../../releases/tag/v0.8.16-personal.16)。
 
 - Windows 64 位使用 `StudyDesk-Windows-0.8.16-personal.16-x64.exe`。此安装包未做代码签名。
 - Android 使用 `StudyDesk-Android-0.9.2.apk`。此安装包使用测试签名。
