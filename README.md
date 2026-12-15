@@ -2,24 +2,25 @@
 
 面向 Windows 和 Android 的免费开源学习工具。用 Windows 管理日程、专注计时和习惯记录，用 Android 接续专注并查看手机使用时长。两端基础功能可独立使用，跨设备同步可连接自建服务。
 
-[下载 Windows 安装包（x64）](https://github.com/jasperkoa/StudyDesk-Personal/releases/download/v0.8.16-personal.16/StudyDesk-Windows-0.8.16-personal.16-x64.exe) · [下载 Android APK](https://github.com/jasperkoa/StudyDesk-Personal/releases/download/v0.8.16-personal.16/StudyDesk-Android-0.9.2.apk)
+[下载 Windows 安装包（x64）](https://github.com/jasperkoa/StudyDesk-Personal/releases/download/v0.8.16-personal.18/StudyDesk-Windows-0.8.16-personal.18-x64.exe) · [下载 Android APK](https://github.com/jasperkoa/StudyDesk-Personal/releases/download/v0.8.16-personal.18/StudyDesk-Android-0.9.2.apk)
 
 | 平台 | 当前版本 | 主要用途 |
 | --- | --- | --- |
-| Windows 10 / 11 | `0.8.16-personal.16` | 日程、专注、托盘提醒、桌面浮窗和每日总结 |
+| Windows 10 / 11 | `0.8.16-personal.18` | 日程、专注、托盘提醒、桌面浮窗和每日总结 |
 | Android 10 及以上 | `0.9.2` | 专注倒计时、到点提醒、亮屏及应用前台用时 |
 
 ## 安装
 
-版本说明见 [v0.8.16-personal.16 发布页](../../releases/tag/v0.8.16-personal.16)。
+版本说明见 [v0.8.16-personal.18 发布页](https://github.com/jasperkoa/StudyDesk-Personal/releases/tag/v0.8.16-personal.18)。
 
-- Windows 64 位使用 `StudyDesk-Windows-0.8.16-personal.16-x64.exe`。此安装包未做代码签名。
+- Windows 64 位使用 `StudyDesk-Windows-0.8.16-personal.18-x64.exe`。此安装包未做代码签名。
 - Android 使用 `StudyDesk-Android-0.9.2.apk`。此安装包使用测试签名。
 - `SHA256SUMS.txt` 提供两个安装包的 SHA-256 校验值。
 
 ## 主要功能
 
 - **Windows 日程**支持单日、跨天和多日全天事件，日历中的日程名称使用所选颜色填满整个标签，支持桌面摆件、开始与结束提醒、JSON 模板及当天计划表 PDF。
+- **重复日程**可按分钟、小时、天、周或月自定义间隔，可长期重复或指定截止日期。例如，设置 09:00 至 09:03 的日程，选择「每分钟」并把间隔设为 15，即可在 09:00、09:15、09:30 等时间开始。按分钟和小时重复会延续到夜间，单次时长不能超过重复间隔。编辑和删除会应用到整个系列。
 - **Windows 专注与习惯**提供番茄倒计时、正计时和不计时，支持任务绑定、专注统计，以及喝水、久坐和护眼提醒。关闭主窗口后，应用可留在系统托盘。
 - **每日总结**汇总专注、电脑键鼠活跃用时、饮水、提醒和已同步的安卓用量。可复制单日总结，或把截至所选日期的 1 天、7 天、30 天数据导出为 JSON。
 - **Android 用量**根据系统使用事件计算亮屏总时长和各应用的前台时长。需要授予「使用情况访问权限」。分屏等情况下，多个应用可在同一时间段累计前台用时。

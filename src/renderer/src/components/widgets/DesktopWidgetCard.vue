@@ -6,7 +6,8 @@ import { useClock } from '@/composables/useClock'
 import { daysLeft } from '@/stores/countdowns'
 import { WEEKDAYS, type Countdown, type DesktopWidgetConfig, type ScheduleItem, type TodoItem } from '@/types'
 import { widgetTooltipText } from '@/lib/widgetPointer'
-import { scheduleOccursOn, scheduleTimesOn } from '../../../../shared/scheduleRange'
+import { scheduleDayEntries } from '@/lib/scheduleStatus'
+import { scheduleCountOn } from '../../../../shared/scheduleRange'
 
 const props = defineProps<{
   config: DesktopWidgetConfig
@@ -109,7 +110,7 @@ const scheduleMonthCells = computed(() => {
       day: date.getDate(),
       outside: date.getMonth() !== today.getMonth(),
       today: key === scheduleTodayKey.value,
-      items: (props.scheduleItems ?? []).filter((item) => scheduleOccursOn(item, key))
+      count: (props.scheduleItems ?? []).reduce((sum, item) => sum + scheduleCountOn(item, key), 0)
     }
   })
 })
@@ -121,17 +122,10 @@ const scheduleWeekDays = computed(() => {
     const date = new Date(start)
     date.setDate(start.getDate() + index)
     const key = dateKey(date)
-    return { key, label: dayLabel(date), items: (props.scheduleItems ?? []).filter((item) => scheduleOccursOn(item, key)) }
+    return { key, label: dayLabel(date), items: scheduleDayEntries(props.scheduleItems ?? [], key) }
   })
 })
-const scheduleDayItems = computed(() => {
-  const day = scheduleTodayKey.value
-  return (props.scheduleItems ?? [])
-    .filter((item) => scheduleOccursOn(item, day))
-    .map((item) => ({ ...item, ...scheduleTimesOn(item, day) }))
-    .sort((a, b) => Number(a.allDay) - Number(b.allDay) || a.start.localeCompare(b.start))
-})
-function scheduleTime(item: ScheduleItem): string { return item.allDay ? '全天' : `${item.start} - ${item.end}` }
+const scheduleDayItems = computed(() => scheduleDayEntries(props.scheduleItems ?? [], scheduleTodayKey.value))
 
 async function openMemoInput(): Promise<void> {
   showMemoInput.value = true
@@ -192,13 +186,13 @@ function submitMemo(): void {
       <p class="widget-title">{{ config.title || '日程' }} <small class="mode-label">{{ config.scheduleMode === 'month' ? '月' : config.scheduleMode === 'week' ? '周' : '日' }}</small></p>
       <div v-if="config.scheduleMode === 'month'" class="schedule-month">
         <div class="schedule-month-head"><span v-for="day in WEEKDAYS" :key="day">{{ day }}</span></div>
-        <div class="schedule-month-grid"><span v-for="cell in scheduleMonthCells" :key="cell.key" class="schedule-month-cell" :class="{ outside: cell.outside, today: cell.today, busy: cell.items.length }"><b>{{ cell.day }}</b><i v-if="cell.items.length">{{ cell.items.length > 9 ? '9+' : cell.items.length }}</i></span></div>
+        <div class="schedule-month-grid"><span v-for="cell in scheduleMonthCells" :key="cell.key" class="schedule-month-cell" :class="{ outside: cell.outside, today: cell.today, busy: cell.count }"><b>{{ cell.day }}</b><i v-if="cell.count">{{ cell.count > 9 ? '9+' : cell.count }}</i></span></div>
       </div>
       <div v-else-if="config.scheduleMode === 'week'" class="schedule-week">
-        <div v-for="day in scheduleWeekDays" :key="day.key" class="schedule-week-day" :class="{ today: day.key === scheduleTodayKey }"><strong>{{ day.label }}</strong><span v-for="item in day.items.slice(0, 3)" :key="item.id" :style="{ borderLeftColor: item.color }">{{ item.title }}</span><small v-if="day.items.length > 3">+{{ day.items.length - 3 }}</small></div>
+        <div v-for="day in scheduleWeekDays" :key="day.key" class="schedule-week-day" :class="{ today: day.key === scheduleTodayKey }"><strong>{{ day.label }}</strong><span v-for="{ item, key } in day.items.slice(0, 3)" :key="key" :style="{ borderLeftColor: item.color }">{{ item.title }}</span><small v-if="day.items.length > 3">+{{ day.items.length - 3 }}</small></div>
       </div>
       <div v-else class="schedule-day">
-        <div v-for="item in scheduleDayItems.slice(0, 5)" :key="item.id" class="schedule-day-row"><time>{{ scheduleTime(item) }}</time><span :style="{ backgroundColor: item.color }"></span><strong>{{ item.title }}</strong></div>
+        <div v-for="{ item, key, start, end } in scheduleDayItems.slice(0, 5)" :key="key" class="schedule-day-row"><time>{{ item.allDay ? '全天' : `${start} - ${end}` }}</time><span :style="{ backgroundColor: item.color }"></span><strong>{{ item.title }}</strong></div>
         <p v-if="!scheduleDayItems.length" class="widget-empty">今天没有日程</p>
         <small v-else-if="scheduleDayItems.length > 5" class="schedule-more">还有 {{ scheduleDayItems.length - 5 }} 项</small>
       </div>

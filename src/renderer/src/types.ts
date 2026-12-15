@@ -126,6 +126,8 @@ export const defaultSettings: AppSettings = {
   petWidget: { enabled: false, duringPomodoro: true, duringClass: true }
 }
 
+import type { ScheduleRepeatMode } from '../../shared/scheduleRange'
+
 export interface ScheduleItem {
   id: string
   date: string
@@ -137,6 +139,9 @@ export interface ScheduleItem {
   note: string
   color: string
   allDay: boolean
+  repeat?: ScheduleRepeatMode
+  repeatInterval?: number
+  repeatForever?: boolean
   createdAt: number
   updatedAt: number
 }

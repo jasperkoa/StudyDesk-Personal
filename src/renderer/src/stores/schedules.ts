@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { clone, loadStore, saveStore } from '@/lib/persist'
 import { uid, type ScheduleItem, type SchedulesData } from '@/types'
-import { scheduleEndDate } from '../../../shared/scheduleRange'
+import { scheduleEndDate, repeatMode, repeatInterval } from '../../../shared/scheduleRange'
 
 const COLORS = ['#4f8fd8', '#5ca786', '#d28a55', '#9a78c8', '#d36b75']
 
@@ -12,6 +12,7 @@ function normalize(raw: Partial<ScheduleItem>, index: number): ScheduleItem {
   const endDate = scheduleEndDate({ date, endDate: raw.endDate })
   const start = typeof raw.start === 'string' ? raw.start : '09:00'
   const end = typeof raw.end === 'string' ? raw.end : '10:00'
+  const repeat = repeatMode(raw.repeat)
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : `${uid()}-${index}`,
     date,
@@ -23,6 +24,9 @@ function normalize(raw: Partial<ScheduleItem>, index: number): ScheduleItem {
     note: typeof raw.note === 'string' ? raw.note : '',
     color: typeof raw.color === 'string' && raw.color ? raw.color : COLORS[index % COLORS.length],
     allDay: Boolean(raw.allDay),
+    repeat,
+    repeatInterval: repeat === 'none' ? 1 : repeatInterval(raw.repeatInterval),
+    repeatForever: repeat !== 'none' && raw.repeatForever === true,
     createdAt: Number.isFinite(raw.createdAt) ? Number(raw.createdAt) : now,
     updatedAt: Number.isFinite(raw.updatedAt) ? Number(raw.updatedAt) : now
   }

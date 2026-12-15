@@ -7,6 +7,7 @@ import { useUiStore } from '@/stores/ui'
 import { usePetCompanionStore, PET_GIFTS, PET_TRASH } from '@/stores/petCompanion'
 import { usePomodoroStore } from '@/stores/pomodoro'
 import { useScheduleStatus } from '@/composables/useScheduleStatus'
+import { repeatStepMinutes } from '../../../shared/scheduleRange'
 import { TREE_SPECIES } from '@/types'
 import { makeTrayIcon } from '@/lib/trayIcon'
 import { playChime } from '@/lib/audio'
@@ -135,7 +136,7 @@ export function useGlobalEffects(): void {
         }
         if (!schedule || endAt === null) return
         pet.beginClass({
-          id: `schedule:${schedule.date}:${schedule.id}`,
+          id: repeatStepMinutes(schedule.repeat) ? `schedule:${schedule.date}:${schedule.id}:${schedule.start}` : `schedule:${schedule.date}:${schedule.id}`,
           name: schedule.title,
           startedAt: Date.now(),
           endAt

@@ -1,4 +1,4 @@
-import { isValidDateKey, isValidScheduleTime, scheduleOccursOn, scheduleTimesOn, type ScheduleRange } from '../shared/scheduleRange'
+import { isValidDateKey, isValidScheduleTime, scheduleOccurrencesOn, scheduleTimesOn, type ScheduleRange } from '../shared/scheduleRange'
 
 export { isValidDateKey } from '../shared/scheduleRange'
 
@@ -24,20 +24,25 @@ export function getDaySchedules(items: unknown, date: string): SchedulePdfItem[]
       const range = {
         date: item.date,
         endDate: item.endDate,
+        repeat: item.repeat,
+        repeatInterval: item.repeatInterval,
+        repeatForever: item.repeatForever,
         start: typeof item.start === 'string' ? item.start : '',
         end: typeof item.end === 'string' ? item.end : '',
         allDay: Boolean(item.allDay)
       } satisfies ScheduleRange
-      if (!scheduleOccursOn(range, date)) return []
-      return [{
-        date,
-        ...scheduleTimesOn(range, date),
+      const details = {
         title: item.title.trim(),
         location: typeof item.location === 'string' ? item.location.trim() : '',
         note: typeof item.note === 'string' ? item.note.trim() : '',
         color: typeof item.color === 'string' && /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : '#4f8fd8',
         allDay: range.allDay
-      }]
+      }
+      return scheduleOccurrencesOn(range, date).map((occurrence) => ({
+        date,
+        ...scheduleTimesOn(occurrence, date),
+        ...details
+      }))
     })
     .sort((a, b) => {
       if (a.allDay !== b.allDay) return a.allDay ? -1 : 1

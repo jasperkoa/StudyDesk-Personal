@@ -765,11 +765,78 @@ async function checkRoute(route) {
       if (!cell('${dkey(-2)}').classList.contains('selected') || !cell('${dkey(-3)}').textContent.includes('跨日备考验收修改')) {
         return '从中间日期编辑后切换了日期或没有更新整条日程'
       }
-      if (!hasTitleFill(cell('${dkey(-3)}').querySelector('.schedule-title'), 'rgb(255, 228, 115)', 'rgb(0, 0, 0)')) return '浅色没有覆盖更新后的标题或文字没有切换为深色'
+      const updatedTitle = cell('${dkey(-3)}').querySelector('.schedule-title')
+      // 隐藏窗口可能延迟绘制，先完成颜色过渡再检查最终样式。
+      updatedTitle.getAnimations().forEach((animation) => animation.finish())
+      if (!hasTitleFill(updatedTitle, 'rgb(255, 228, 115)', 'rgb(0, 0, 0)')) return '浅色没有覆盖更新后的标题或文字没有切换为深色'
+      button('新建日程').click()
+      await wait()
+      fill('主题', '按小时重复验收')
+      fill('开始时间', '09:15')
+      fill('结束时间', '09:30')
+      const mode = document.querySelector('.schedule-form select')
+      mode.value = 'hourly'
+      mode.dispatchEvent(new Event('change', { bubbles: true }))
+      await wait()
+      if (!field('长期重复')?.checked) return '未默认开启长期重复'
+      fill('重复间隔', '0')
+      await wait()
+      if (!button('保存').disabled) return '零间隔重复仍可保存'
+      fill('重复间隔', '2')
+      await wait()
+      button('保存').click()
+      await wait()
+      const hourly = () => [...document.querySelectorAll('.agenda-item')].filter((row) => row.textContent.includes('按小时重复验收'))
+      if (hourly().length !== 8 || !hourly()[1].textContent.includes('11:15 - 11:30')) return '首日每两小时的日程列表错误'
+      cell('${dkey(-3)}').click()
+      await wait()
+      if (hourly().length !== 12 || !hourly()[0].textContent.includes('01:15 - 01:30')) return '次日重复时段错误'
+      hourly()[0].click()
+      await wait()
+      if (field('开始日期').value !== '${dkey(-2)}' || field('开始时间').value !== '09:15' || field('重复间隔').value !== '2') {
+        return '从重复实例编辑时丢失了系列起点或间隔'
+      }
+      button('设置截止日期').click()
+      await wait()
+      fill('重复截止日期', '${dkey(-3)}')
+      await wait()
+      button('保存').click()
+      await wait()
+      if (cell('${dkey(-4)}').textContent.includes('按小时重复验收')) return '截止日期后仍能看到重复日程'
+      button('新建日程').click()
+      await wait()
+      fill('主题', '分钟重复验收')
+      const minuteMode = document.querySelector('.schedule-form select')
+      minuteMode.value = 'minutely'
+      minuteMode.dispatchEvent(new Event('change', { bubbles: true }))
+      await wait()
+      if (field('结束时间').value !== '09:01' || !field('全天').disabled) return '分钟重复的默认时长或全天限制错误'
+      if (![...field('重复间隔').list.options].some((option) => option.value === '15')) return '分钟预设缺少 15 分钟'
+      fill('重复间隔', '15')
+      fill('开始时间', '23:14')
+      fill('结束时间', '23:30')
+      await wait()
+      if (!button('保存').disabled) return '分钟重复允许了重叠时段'
+      fill('结束时间', '23:17')
+      await wait()
+      button('保存').click()
+      await wait()
+      const minutes = [...document.querySelectorAll('.agenda-item')].filter((row) => row.textContent.includes('分钟重复验收'))
+      if (minutes.length !== 4 || !minutes[1].textContent.includes('23:29 - 23:32 · 每 15 分钟')) return '分钟重复列表错误'
+      minutes[1].click()
+      await wait()
+      if (document.querySelector('.schedule-form select').value !== 'minutely'
+        || field('重复间隔').value !== '15' || field('开始时间').value !== '23:14') return '重新编辑时丢失分钟重复规则'
+      button('取消').click()
       return ''
     })()`)
     if (rangeResult) errors.push(rangeResult)
     else {
+      const minutes = lastSavedSchedules?.filter((schedule) => schedule.title === '分钟重复验收') ?? []
+      if (minutes.length !== 1 || minutes[0].repeat !== 'minutely' || minutes[0].repeatInterval !== 15) errors.push('分钟重复未保存为单条规则')
+      const hourly = lastSavedSchedules?.filter((schedule) => schedule.title === '按小时重复验收') ?? []
+      if (hourly.length !== 1 || hourly[0].repeat !== 'hourly' || hourly[0].repeatInterval !== 2
+        || hourly[0].repeatForever || hourly[0].endDate !== dkey(-3)) errors.push('重复日程未按单条规则保存')
       const updated = lastSavedSchedules?.filter((schedule) => schedule.title.startsWith('跨日备考验收')) ?? []
       if (updated.length !== 1 || updated[0].date !== dkey(-1) || updated[0].endDate !== dkey(-3)) errors.push('跨日安排没有按一条日程保存')
     }

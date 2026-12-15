@@ -1,6 +1,6 @@
 import type { JsonStore } from './store'
 import { localDateKey } from './time'
-import { isValidScheduleTime, scheduleEndDate, type ScheduleRange } from '../shared/scheduleRange'
+import { isValidScheduleTime, scheduleAlarmsOn, type ScheduleRange } from '../shared/scheduleRange'
 
 interface ScheduleItem extends ScheduleRange {
   id: string
@@ -74,6 +74,7 @@ export class BellScheduler {
       const target = new Date(`${date}T${time}:00`).getTime()
       return target > since && target <= nowAt
     }
+    const alarmDays = [...checkDays].sort()
     const schedules = (this.schedules.get('items') as ScheduleItem[]) || []
     for (const item of schedules) {
       if (
@@ -84,16 +85,19 @@ export class BellScheduler {
         !isValidScheduleTime(item.start) ||
         !isValidScheduleTime(item.end)
       ) continue
-      const endDate = scheduleEndDate(item)
-      if (isDue(item.date, item.start)) this.fireSchedule(item, 'start', item.date)
-      if (isDue(endDate, item.end)) this.fireSchedule(item, 'end', endDate)
+      for (const alarmDay of alarmDays) {
+        for (const { start, end } of scheduleAlarmsOn(item, alarmDay)) {
+          if (start && isDue(alarmDay, start)) this.fireSchedule(item, 'start', alarmDay, start)
+          if (end && isDue(alarmDay, end)) this.fireSchedule(item, 'end', alarmDay, end)
+        }
+      }
     }
 
     this.lastCheckAt = nowAt
   }
 
-  private fireSchedule(item: ScheduleItem, kind: 'start' | 'end', dayKey: string): void {
-    const key = `${dayKey}:${item.id}:${kind}:${item[kind]}`
+  private fireSchedule(item: ScheduleItem, kind: 'start' | 'end', dayKey: string, time: string): void {
+    const key = `${dayKey}:${item.id}:${kind}:${time}`
     if (this.fired.has(key)) return
     this.fired.add(key)
     if ((this.settings.get('bell') as { enabled?: boolean } | undefined)?.enabled) {

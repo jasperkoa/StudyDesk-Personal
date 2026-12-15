@@ -60,6 +60,7 @@ import { setupTray, setupTrayFromDataUrl, type TrayHandlers } from './tray'
 import { StudyRoomService } from './studyRoom/service'
 import type { StudyRoomFocusReport } from './studyRoom/protocol'
 import { buildSchedulePdfHtml, getDaySchedules, isValidDateKey } from './schedulePdf'
+import { repeatMode, repeatInterval, repeatDuration, repeatStepMinutes, isValidScheduleTime } from '../shared/scheduleRange'
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -865,7 +866,10 @@ function registerIpc(): void {
           description: '批量日程模板。保留 items 数组并按字段说明填写即可导入。',
           fields: {
             date: '开始日期，必填，格式 YYYY-MM-DD，例如 2026-09-01',
-            endDate: '跨日时填写结束日期，格式 YYYY-MM-DD。单日日程省略。全天日程包含结束当天。',
+            endDate: '结束日期，格式 YYYY-MM-DD。重复时表示最后允许开始的日期（含当天）。',
+            repeat: '可选 none、minutely、hourly、daily、weekly、monthly，默认 none。按分钟或小时重复仅适用于非全天事项。',
+            repeatInterval: '重复间隔，正整数，默认 1。',
+            repeatForever: '长期重复填 true，忽略 endDate。默认 false，省略 endDate 时仅限开始当天。',
             start: '开始时间，非全天日程必填，格式 HH:mm，例如 09:00',
             end: '结束时间，非全天日程必填，格式 HH:mm，例如 10:30',
             title: '主题，必填，例如 项目评审',
@@ -930,15 +934,25 @@ function registerIpc(): void {
     try {
       const data = JSON.parse(readFileSync(res.filePaths[0], 'utf-8')) as { items?: unknown }
       if (!data || !Array.isArray(data.items)) return null
-      if (!data.items.every((item) => item && typeof item === 'object' && !Array.isArray(item) && (
-        item.endDate === undefined || (isValidDateKey(item.date) && isValidDateKey(item.endDate) && item.endDate >= item.date)
-      ))) return null
+      if (!data.items.every((item) => {
+        if (!item || typeof item !== 'object' || Array.isArray(item) || !isValidDateKey(item.date)) return false
+        if (item.endDate !== undefined && (!isValidDateKey(item.endDate) || item.endDate < item.date)) return false
+        if (item.repeat === undefined || item.repeat === 'none') return true
+        if (repeatMode(item.repeat) === 'none') return false
+        if (item.repeatInterval !== undefined && repeatInterval(item.repeatInterval) !== item.repeatInterval) return false
+        if (item.repeatForever !== undefined && typeof item.repeatForever !== 'boolean') return false
+        const step = repeatStepMinutes(item.repeat, item.repeatInterval)
+        if (item.allDay) return !step
+        if (!isValidScheduleTime(item.start) || !isValidScheduleTime(item.end) || item.start === item.end) return false
+        return !step || repeatDuration(item) <= step
+      })) throw new Error('日程模板的日期、重复间隔或起止时间无效。')
       stores.schedules.replace({ items: data.items })
       scheduler.reload()
       sendToAll('data:reloaded')
       return { items: data.items }
-    } catch {
-      return null
+    } catch (error) {
+      console.error('[schedules] 日程模板导入失败', error)
+      throw new Error('请检查模板的日期、重复间隔和起止时间。')
     }
   })
 }

@@ -16,7 +16,7 @@ import { useReviewsStore } from '@/stores/reviews'
 import { isReviewDue } from '@/lib/reviewSchedule'
 
 const router = useRouter()
-const { now, todayKey, nowTime, today, current, next, nextCountdown } = useScheduleStatus()
+const { now, todayKey, nowTime, today, next, nextCountdown } = useScheduleStatus()
 const stats = useStatsStore()
 const music = useMusicStore()
 const todos = useTodoStore()
@@ -110,15 +110,15 @@ async function addCup(): Promise<void> {
         <ul v-if="today.length" class="schedule-list">
           <li
             v-for="item in today"
-            :key="item.id"
+            :key="item.key"
             class="schedule-row"
-            :class="{ now: current?.id === item.id, past: !item.allDay && item.dayEnd <= nowTime }"
+            :class="{ now: item.active, past: !item.allDay && item.dayEnd <= nowTime }"
           >
             <span class="schedule-time">{{ item.allDay ? '全天' : `${item.dayStart}–${item.dayEnd}` }}</span>
             <span class="schedule-dot" :style="{ background: item.color }" />
             <span class="schedule-name" :title="item.title">{{ item.title }}</span>
             <span v-if="item.location" class="schedule-location" :title="item.location">{{ item.location }}</span>
-            <span v-if="current?.id === item.id" class="schedule-live">进行中</span>
+            <span v-if="item.active" class="schedule-live">进行中</span>
           </li>
         </ul>
         <div v-else class="muted pad">

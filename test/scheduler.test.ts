@@ -117,4 +117,70 @@ describe('BellScheduler', () => {
     expect(notify).toHaveBeenCalledTimes(2)
     expect(notify).toHaveBeenLastCalledWith('日程开始提醒', '项目评审 · 会议室')
   })
+
+  it('fires minute-based reminders once at each boundary across polling and reload', () => {
+    const { scheduler, broadcast } = setup([{ ...schedule, repeat: 'minutely', repeatInterval: 15, end: '08:03' }])
+    for (const minute of [3, 14, 15, 18, 30]) {
+      vi.setSystemTime(new Date(2026, 0, 5, 8, minute))
+      vi.advanceTimersByTime(10_000)
+      scheduler.reload()
+      vi.advanceTimersByTime(20_000)
+    }
+    expect(broadcast.mock.calls.map(([, kind]) => kind)).toEqual(['on', 'off', 'on', 'off', 'on'])
+  })
+
+  it('fires once per actual start and end of an hourly series, including after reloading', () => {
+    const { scheduler, notify } = setup([{ ...schedule, repeat: 'hourly', repeatInterval: 2 }])
+    for (const [hour, minute] of [[8, 45], [9, 0], [9, 45], [10, 0], [10, 45]]) {
+      vi.setSystemTime(new Date(2026, 0, 5, hour, minute))
+      vi.advanceTimersByTime(10_000)
+      scheduler.reload()
+      vi.advanceTimersByTime(20_000)
+    }
+    expect(notify.mock.calls.map(([title]) => title)).toEqual([
+      '日程开始提醒', '日程结束提醒', '日程开始提醒', '日程结束提醒'
+    ])
+  })
+
+  it('fires the previous end and next start once when adjacent occurrences meet', () => {
+    const { broadcast } = setup([{ ...schedule, repeat: 'hourly', end: '09:00' }])
+    vi.setSystemTime(new Date(2026, 0, 5, 9, 0))
+    vi.advanceTimersByTime(30_000)
+    expect(broadcast.mock.calls.map(([, kind]) => kind)).toEqual(['on', 'off', 'on'])
+  })
+
+  it('keeps the last hourly end reminder past midnight without starting another occurrence', () => {
+    vi.setSystemTime(new Date(2026, 0, 5, 22, 50))
+    const { broadcast } = setup([{ ...schedule, start: '22:50', end: '23:10', repeat: 'hourly', endDate: schedule.date }])
+    for (const [day, hour, minute] of [[5, 23, 10], [5, 23, 50], [6, 0, 10], [6, 0, 50]]) {
+      vi.setSystemTime(new Date(2026, 0, day, hour, minute))
+      vi.advanceTimersByTime(20_000)
+    }
+    expect(broadcast.mock.calls.map(([, kind]) => kind)).toEqual(['on', 'off', 'on', 'off'])
+  })
+
+  it('repeats daily reminders within the configured date range', () => {
+    const { scheduler, notify } = setup([{ ...schedule, endDate: '2026-01-07', repeat: 'daily' }])
+    expect(notify).toHaveBeenCalledTimes(1)
+    vi.setSystemTime(new Date(2026, 0, 6, 8, 0, 0))
+    scheduler.reload()
+    vi.advanceTimersByTime(10_000)
+    expect(notify).toHaveBeenCalledTimes(2)
+    vi.setSystemTime(new Date(2026, 0, 8, 8, 0, 0))
+    scheduler.reload()
+    vi.advanceTimersByTime(10_000)
+    expect(notify).toHaveBeenCalledTimes(2)
+  })
+
+  it('repeats weekly reminders on the original weekday', () => {
+    const { scheduler, notify } = setup([{ ...schedule, endDate: '2026-01-20', repeat: 'weekly' }])
+    vi.setSystemTime(new Date(2026, 0, 12, 8, 0, 0))
+    scheduler.reload()
+    vi.advanceTimersByTime(10_000)
+    expect(notify).toHaveBeenCalledTimes(2)
+    vi.setSystemTime(new Date(2026, 0, 13, 8, 0, 0))
+    scheduler.reload()
+    vi.advanceTimersByTime(10_000)
+    expect(notify).toHaveBeenCalledTimes(2)
+  })
 })
